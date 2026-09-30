@@ -1,0 +1,77 @@
+const backendUrl = "http://localhost:5000";
+
+let processes = [];
+let resources = [];
+let edges = [];
+let history = [];
+
+// ADD PROCESS
+function addProcess(){
+    let p = process.value.trim();
+    if(p){
+        processes.push(p);
+        history.push("p");
+        render(processes, resources, edges);
+    }
+}
+
+// ADD RESOURCE
+function addResource(){
+    let r = resource.value.trim();
+    if(r){
+        resources.push({name:r});
+        history.push("r");
+        render(processes, resources, edges);
+    }
+}
+
+// ADD EDGE
+function addEdge(){
+    let e = {
+        from: from.value,
+        to: to.value,
+        type: document.getElementById('edge-type').value
+    };
+    edges.push(e);
+    history.push("e");
+    render(processes, resources, edges);
+}
+
+// UNDO
+function undoLastAction(){
+    let last = history.pop();
+    if(last === "p") processes.pop();
+    if(last === "r") resources.pop();
+    if(last === "e") edges.pop();
+
+    render(processes, resources, edges);
+}
+
+// RESET
+function restartGraph(){
+    processes = [];
+    resources = [];
+    edges = [];
+    history = [];
+
+    render(processes, resources, edges);
+}
+
+// SEND DATA TO BACKEND
+async function updateBackendGraph(){
+    await fetch(`${backendUrl}/api/graph`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({processes, resources, edges})
+    });
+}
+
+// CHECK DEADLOCK
+async function checkDeadlock(){
+    await updateBackendGraph();
+
+    let res = await fetch(`${backendUrl}/api/check-deadlock`);
+    let data = await res.json();
+
+    showResult(data.deadlock);
+}
